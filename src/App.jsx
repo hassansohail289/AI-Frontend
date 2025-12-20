@@ -6,9 +6,8 @@ function App() {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [image, setImage] = useState(null);
-  const [refinedPrompt, setRefinedPrompt] = useState("");
+  const [refinedPrompt, setRefinedPrompt] = useState(""); // ✅ Refined prompt state
   const [history, setHistory] = useState([]);
-  const [fullscreenImage, setFullscreenImage] = useState(null);
 
   // --- INDEPENDENT VOICE ANALYSIS STATE ---
   const [isRecording, setIsRecording] = useState(false);
@@ -35,13 +34,12 @@ function App() {
 
   // --- DOWNLOAD LOGIC ---
   const downloadImage = (base64Data, filename = "ai-generated-image.png") => {
-    // Create a temporary link element
     const link = document.createElement("a");
-    link.href = base64Data; // Use the base64 string directly
-    link.download = filename; // Set the default filename for download
+    link.href = base64Data;
+    link.download = filename;
     document.body.appendChild(link);
-    link.click(); // Trigger the click to download
-    document.body.removeChild(link); // Clean up the DOM
+    link.click();
+    document.body.removeChild(link);
   };
 
   // --- INDEPENDENT VOICE RECORDING LOGIC ---
@@ -66,7 +64,7 @@ function App() {
       setVoiceResults(prev => ({ ...prev, isAnalyzed: false }));
     } catch (err) {
       console.error(err);
-      alert("Microphone access denied or error occurred.");
+      alert("Microphone access denied.");
     }
   };
 
@@ -102,7 +100,6 @@ function App() {
       });
     } catch (err) {
       console.error("Voice analysis error:", err.message);
-      alert("Voice processing failed. Check backend console.");
     } finally {
       setLoading(false);
     }
@@ -113,7 +110,7 @@ function App() {
     if (!prompt.trim()) return;
     setLoading(true);
     setImage(null);
-    setRefinedPrompt("");
+    setRefinedPrompt(""); // Clear previous refinement
 
     try {
       const res = await fetch("http://localhost:5000/api/generate-image", {
@@ -125,11 +122,12 @@ function App() {
       if (data.error) throw new Error(data.error);
 
       setImage(data.image);
-      setRefinedPrompt(data.refinedPrompt);
+      setRefinedPrompt(data.refinedPrompt); // ✅ CAPTURE OLLAMA REFINEMENT
 
       const newEntry = {
         id: Date.now(),
         prompt,
+        refinedPrompt: data.refinedPrompt,
         image: data.image,
         time: new Date().toLocaleString(),
       };
@@ -179,7 +177,7 @@ function App() {
             </div>
           </div>
         ) : (
-          !isRecording && <p className="text-slate-500 text-center py-4 italic text-sm">No analysis performed yet. Click record to start.</p>
+          !isRecording && <p className="text-slate-500 text-center py-4 italic text-sm">No analysis performed yet.</p>
         )}
       </div>
 
@@ -203,17 +201,30 @@ function App() {
         {loading ? " Processing..." : " Generate Image"}
       </button>
 
-      {/* PREVIEW IMAGE AND DOWNLOAD BUTTON */}
+      {/* ✨ REFINED PROMPT DISPLAY & PREVIEW */}
       {image && (
-        <div className="mt-8 relative group rounded-2xl overflow-hidden shadow-2xl border border-gray-100">
-          <img src={image} className="w-full h-auto" alt="Generated AI" />
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <button
-              onClick={() => downloadImage(image)}
-              className="bg-white text-blue-600 px-6 py-2 rounded-full font-bold shadow-lg hover:bg-blue-50 transition-colors"
-            >
-              📥 Download Image
-            </button>
+        <div className="mt-8 animate-in fade-in duration-700">
+          {/* ✅ Ollama Refined Prompt Display */}
+          <div className="mb-4 p-4 bg-blue-50 border border-blue-100 rounded-xl">
+            <h3 className="text-sm font-bold text-blue-800 uppercase mb-1 flex items-center gap-2">
+               🪄 Ollama Refined Prompt
+            </h3>
+            <p className="text-gray-700 italic text-sm leading-relaxed">
+              "{refinedPrompt}"
+            </p>
+          </div>
+
+          {/* Image Preview with Download */}
+          <div className="relative group rounded-2xl overflow-hidden shadow-2xl border border-gray-100">
+            <img src={image} className="w-full h-auto" alt="Generated AI" />
+            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <button
+                onClick={() => downloadImage(image, `ai-gen-${Date.now()}.png`)}
+                className="bg-white text-blue-600 px-6 py-2 rounded-full font-bold shadow-lg hover:bg-blue-50 transition-colors"
+              >
+                 Download Image
+              </button>
+            </div>
           </div>
         </div>
       )}
